@@ -50,3 +50,5 @@ Karma begins at 0. Completing a topic review, flashcard review, or reminder on o
 - `components/` — landing page, dashboard, profile menu, topic library, reminders, and flashcard studio
 - `lib/` — types, date/scheduling, metrics, browser storage, and Supabase client
 - `supabase/schema.sql` — tables, grants, indexes, and row-level access policies
+
+## Deployed to VERCEL
