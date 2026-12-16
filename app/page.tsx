@@ -9,6 +9,7 @@ import { DueToday } from "@/components/due-today";
 import { FlashcardStudio } from "@/components/flashcard-studio";
 import { LandingPage } from "@/components/landing-page";
 import { ReviewSession } from "@/components/review-session";
+import { ScheduleView } from "@/components/schedule-view";
 import { TopicForm } from "@/components/topic-form";
 import { TopicLibrary } from "@/components/topic-library";
 import { useToast } from "@/components/use-toast";
@@ -19,7 +20,7 @@ import type { Difficulty, Flashcard, KarmaEvent, ReviewEvent, ReviewRating, Stud
 
 type TopicInput = { name: string; category: string; notes: string; resource_url: string; difficulty: Difficulty };
 type KarmaSource = KarmaEvent["source_type"];
-type WorkspaceTab = "overview" | "due" | "topics" | "flashcards";
+type WorkspaceTab = "overview" | "due" | "schedule" | "topics" | "flashcards";
 
 export default function HomePage() {
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -305,13 +306,14 @@ export default function HomePage() {
     <AppHeader user={user} karma={karmaTotal} onSignIn={handleGoogleSignIn} onSignOut={handleSignOut} />
     <div className="page-content">
       <nav className="workspace-tabs" aria-label="Learning sections">
-        {([ ["overview", "Overview"], ["due", `Due today${dueTopics.length ? ` · ${dueTopics.length}` : ""}`], ["topics", "My learning"], ["flashcards", "Flashcards"] ] as [WorkspaceTab, string][]).map(([tab, label]) => <button key={tab} type="button" className={`workspace-tab ${activeTab === tab ? "active" : ""}`} aria-current={activeTab === tab ? "page" : undefined} onClick={() => setActiveTab(tab)}>{label}</button>)}
+        {([ ["overview", "Overview"], ["due", `Due today${dueTopics.length ? ` · ${dueTopics.length}` : ""}`], ["schedule", "Schedule"], ["topics", "My learning"], ["flashcards", "Flashcards"] ] as [WorkspaceTab, string][]).map(([tab, label]) => <button key={tab} type="button" className={`workspace-tab ${activeTab === tab ? "active" : ""}`} aria-current={activeTab === tab ? "page" : undefined} onClick={() => setActiveTab(tab)}>{label}</button>)}
       </nav>
       {activeTab === "overview" && <>
-        <Dashboard topics={topics} dueTopics={dueTopics} events={events} ready={hydrated} onStartReview={() => setReviewOpen(true)} onAddTopic={() => setTopicFormOpen(true)} />
+        <Dashboard topics={topics} dueTopics={dueTopics} events={events} ready={hydrated} onStartReview={() => setReviewOpen(true)} onAddTopic={() => setTopicFormOpen(true)} onViewSchedule={() => setActiveTab("schedule")} />
         <DailyTasks tasks={tasks} onCreate={handleCreateTask} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
       </>}
-      {activeTab === "due" && <DueToday topics={dueTopics} events={events} onStartReview={openReview} />}
+      {activeTab === "due" && <DueToday topics={dueTopics} onStartReview={openReview} />}
+      {activeTab === "schedule" && <ScheduleView topics={topics} />}
       {activeTab === "topics" && <TopicLibrary topics={topics} onAddTopic={() => setTopicFormOpen(true)} onDeleteTopic={handleDeleteTopic} />}
       {activeTab === "flashcards" && <FlashcardStudio topics={topics} cards={cards} onGenerate={handleGenerateCards} onReview={handleFlashcardReview} onDelete={handleDeleteCard} />}
     </div>

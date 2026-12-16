@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { calculateRetention, calculateStreak, lastSevenDays } from "@/lib/metrics";
 import { getToday } from "@/lib/schedule";
 import type { ReviewEvent, Topic } from "@/lib/types";
 
-type Props = { topics: Topic[]; dueTopics: Topic[]; events: ReviewEvent[]; ready: boolean; onStartReview: () => void; onAddTopic: () => void };
+type Props = { topics: Topic[]; dueTopics: Topic[]; events: ReviewEvent[]; ready: boolean; onStartReview: () => void; onAddTopic: () => void; onViewSchedule: () => void };
 
-export function Dashboard({ topics, dueTopics, events, ready, onStartReview, onAddTopic }: Props) {
+export function Dashboard({ topics, dueTopics, events, ready, onStartReview, onAddTopic, onViewSchedule }: Props) {
   const retention = calculateRetention(events);
   const activity = ready ? lastSevenDays(events) : [];
   const maxActivity = Math.max(1, ...activity.map((day) => day.count));
@@ -44,13 +45,13 @@ export function Dashboard({ topics, dueTopics, events, ready, onStartReview, onA
           {dueTopics.slice(0, 3).map((topic) => {
             const overdue = topic.next_review < today;
             return <article className="today-topic" key={topic.id}>
-              <div><h3>{topic.name}</h3><p>{topic.category} <span>·</span> {topic.review_count} {topic.review_count === 1 ? "review" : "reviews"} completed</p></div>
+              <div><h3><Link className="topic-detail-link" href={`/topic/${topic.id}`}>{topic.name}</Link></h3><p>{topic.category} <span>·</span> {topic.review_count} {topic.review_count === 1 ? "review" : "reviews"} completed</p></div>
               <span className={`status-pill ${overdue ? "status-overdue" : "status-due"}`}>{overdue ? "Overdue" : "Due today"}</span>
             </article>;
           })}
           {dueTopics.length > 3 && <p className="more-due">And {dueTopics.length - 3} more ready for review</p>}
           <button className="primary-dark full-button" onClick={onStartReview}>Start revision session <Icon name="arrow" size={19} /></button>
-        </div> : <div className="empty-today"><span className="empty-spark"><Icon name="spark" size={22} /></span><div><strong>You&apos;re all caught up</strong><p>{topics.length ? "Your next review is already scheduled." : "Add your first topic and we’ll plan your reviews."}</p></div><button className="text-button" onClick={topics.length ? () => window.document.getElementById("learning-library")?.scrollIntoView({ behavior: "smooth" }) : onAddTopic}>{topics.length ? "View schedule" : "Add topic"} <Icon name="arrow" size={15} /></button></div>}
+        </div> : <div className="empty-today"><span className="empty-spark"><Icon name="spark" size={22} /></span><div><strong>You&apos;re all caught up</strong><p>{topics.length ? "Your next review is already scheduled." : "Add your first topic and we’ll plan your reviews."}</p></div><button className="text-button" onClick={topics.length ? onViewSchedule : onAddTopic}>{topics.length ? "View schedule" : "Add topic"} <Icon name="arrow" size={15} /></button></div>}
       </section>
 
       <section className="surface progress-card" aria-labelledby="progress-title">
