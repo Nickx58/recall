@@ -5,6 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { AppHeader } from "@/components/app-header";
 import { DailyTasks } from "@/components/daily-tasks";
 import { Dashboard } from "@/components/dashboard";
+import { DueToday } from "@/components/due-today";
 import { FlashcardStudio } from "@/components/flashcard-studio";
 import { LandingPage } from "@/components/landing-page";
 import { ReviewSession } from "@/components/review-session";
@@ -18,6 +19,7 @@ import type { Difficulty, Flashcard, KarmaEvent, ReviewEvent, ReviewRating, Stud
 
 type TopicInput = { name: string; category: string; notes: string; resource_url: string; difficulty: Difficulty };
 type KarmaSource = KarmaEvent["source_type"];
+type WorkspaceTab = "overview" | "due" | "topics" | "flashcards";
 
 export default function HomePage() {
   const [topics, setTopics] = useState<Topic[]>([]);
@@ -29,6 +31,8 @@ export default function HomePage() {
   const [hydrated, setHydrated] = useState(false);
   const [isTopicFormOpen, setTopicFormOpen] = useState(false);
   const [isReviewOpen, setReviewOpen] = useState(false);
+  const [reviewFirstTopicId, setReviewFirstTopicId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
   const { message, showToast } = useToast();
 
   const loadWorkspace = useCallback(async (account: User) => {
@@ -101,6 +105,13 @@ export default function HomePage() {
 
   const dueTopics = useMemo(() => topics.filter((topic) => topic.next_review <= getToday())
     .sort((a, b) => a.next_review.localeCompare(b.next_review)), [topics]);
+  const reviewTopics = useMemo(() => reviewFirstTopicId
+    ? [...dueTopics.filter((topic) => topic.id === reviewFirstTopicId), ...dueTopics.filter((topic) => topic.id !== reviewFirstTopicId)]
+    : dueTopics, [dueTopics, reviewFirstTopicId]);
+  const openReview = (topic?: Topic) => {
+    setReviewFirstTopicId(topic?.id ?? null);
+    setReviewOpen(true);
+  };
   const karmaTotal = karmaEvents.reduce((total, event) => total + event.points, 0);
 
   const awardKarma = async (sourceType: KarmaSource, sourceId: string, dueDate: string) => {
@@ -293,13 +304,19 @@ export default function HomePage() {
   return <main className="page-shell">
     <AppHeader user={user} karma={karmaTotal} onSignIn={handleGoogleSignIn} onSignOut={handleSignOut} />
     <div className="page-content">
-      <Dashboard topics={topics} dueTopics={dueTopics} events={events} ready={hydrated} onStartReview={() => setReviewOpen(true)} onAddTopic={() => setTopicFormOpen(true)} />
-      <DailyTasks tasks={tasks} onCreate={handleCreateTask} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
-      <TopicLibrary topics={topics} onAddTopic={() => setTopicFormOpen(true)} onDeleteTopic={handleDeleteTopic} />
-      <FlashcardStudio topics={topics} cards={cards} onGenerate={handleGenerateCards} onReview={handleFlashcardReview} onDelete={handleDeleteCard} />
+      <nav className="workspace-tabs" aria-label="Learning sections">
+        {([ ["overview", "Overview"], ["due", `Due today${dueTopics.length ? ` · ${dueTopics.length}` : ""}`], ["topics", "My learning"], ["flashcards", "Flashcards"] ] as [WorkspaceTab, string][]).map(([tab, label]) => <button key={tab} type="button" className={`workspace-tab ${activeTab === tab ? "active" : ""}`} aria-current={activeTab === tab ? "page" : undefined} onClick={() => setActiveTab(tab)}>{label}</button>)}
+      </nav>
+      {activeTab === "overview" && <>
+        <Dashboard topics={topics} dueTopics={dueTopics} events={events} ready={hydrated} onStartReview={() => setReviewOpen(true)} onAddTopic={() => setTopicFormOpen(true)} />
+        <DailyTasks tasks={tasks} onCreate={handleCreateTask} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
+      </>}
+      {activeTab === "due" && <DueToday topics={dueTopics} events={events} onStartReview={openReview} />}
+      {activeTab === "topics" && <TopicLibrary topics={topics} onAddTopic={() => setTopicFormOpen(true)} onDeleteTopic={handleDeleteTopic} />}
+      {activeTab === "flashcards" && <FlashcardStudio topics={topics} cards={cards} onGenerate={handleGenerateCards} onReview={handleFlashcardReview} onDelete={handleDeleteCard} />}
     </div>
     {isTopicFormOpen && <TopicForm onClose={() => setTopicFormOpen(false)} onCreate={handleCreateTopic} />}
-    {isReviewOpen && <ReviewSession topics={dueTopics} onClose={() => setReviewOpen(false)} onReview={handleTopicReview} />}
+    {isReviewOpen && <ReviewSession topics={reviewTopics} onClose={() => { setReviewOpen(false); setReviewFirstTopicId(null); }} onReview={handleTopicReview} />}
     <div className={`toast ${message ? "toast-visible" : ""}`} role="status" aria-live="polite">{message}</div>
   </main>;
 }
