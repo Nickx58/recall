@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { AppHeader } from "@/components/app-header";
 import { Icon } from "@/components/icons";
-import { localFlashcards, localKarma, localReviewEvents, localTopics } from "@/lib/local-storage";
+import { TopicNotes } from "@/components/topic-notes";
+import { localFlashcards, localKarma, localReviewEvents, localTopics, saveLocalTopics } from "@/lib/local-storage";
 import { supabase } from "@/lib/supabase";
 import { formatDate } from "@/lib/schedule";
 import type { Flashcard, KarmaEvent, ReviewEvent, Topic } from "@/lib/types";
@@ -21,6 +22,22 @@ export default function TopicDetailPage() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const saveNotes = async (notes: string) => {
+    if (!topic) return false;
+    try {
+      if (supabase && user) {
+        const { error: saveError } = await supabase.from("topics").update({ notes }).eq("id", topic.id).eq("user_id", user.id);
+        if (saveError) return false;
+      } else {
+        saveLocalTopics(localTopics().map((item) => item.id === topic.id ? { ...item, notes } : item));
+      }
+      setTopic({ ...topic, notes });
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -87,7 +104,7 @@ export default function TopicDetailPage() {
                   <div className="topic-detail-stats"><span><strong>{topic.review_count}</strong> total revisions</span><span><strong>{cards.length}</strong> flashcards</span><span><strong>{events.length}</strong> review records</span></div>
                   {topic.resource_url && <a className="detail-resource" href={topic.resource_url} target="_blank" rel="noreferrer">Open problem link <Icon name="arrow" size={15} /></a>}
                 </section>
-                <section className="surface topic-detail-section"><div className="topic-detail-section-heading"><span className="detail-section-icon"><Icon name="book" size={18} /></span><div><h2>Your notes</h2><p>Notes and solution reminders saved for this problem.</p></div></div><div className={`topic-notes-content ${topic.notes ? "" : "detail-muted"}`}>{topic.notes || "No notes have been added for this topic yet."}</div></section>
+                <TopicNotes value={topic.notes} onSave={saveNotes} />
                 <section className="surface topic-detail-section"><div className="topic-detail-section-heading"><span className="detail-section-icon"><Icon name="calendar" size={18} /></span><div><h2>Revision history</h2><p>{topic.review_count} revisions completed</p></div></div>
                   {events.length ? <ol className="topic-history-list">{events.map((event) => <li key={event.id}><span className="history-rating">{event.rating}</span><time dateTime={event.reviewed_at}>{new Date(event.reviewed_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time></li>)}</ol> : <p className="detail-muted">No review sessions recorded yet.</p>}
                 </section>

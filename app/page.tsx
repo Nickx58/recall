@@ -312,7 +312,7 @@ export default function HomePage() {
         <Dashboard topics={topics} dueTopics={dueTopics} events={events} ready={hydrated} onStartReview={() => setReviewOpen(true)} onAddTopic={() => setTopicFormOpen(true)} onViewSchedule={() => setActiveTab("schedule")} />
         <DailyTasks tasks={tasks} onCreate={handleCreateTask} onToggle={handleToggleTask} onDelete={handleDeleteTask} />
       </>}
-      {activeTab === "due" && <DueToday topics={dueTopics} onStartReview={openReview} />}
+      {activeTab === "due" && <DueToday topics={topics} events={events} onComplete={(topic) => handleTopicReview(topic, "good")} onStartReview={() => openReview()} />}
       {activeTab === "schedule" && <ScheduleView topics={topics} />}
       {activeTab === "topics" && <TopicLibrary topics={topics} onAddTopic={() => setTopicFormOpen(true)} onDeleteTopic={handleDeleteTopic} />}
       {activeTab === "flashcards" && <FlashcardStudio topics={topics} cards={cards} onGenerate={handleGenerateCards} onReview={handleFlashcardReview} onDelete={handleDeleteCard} />}
